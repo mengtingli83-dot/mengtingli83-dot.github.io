@@ -617,7 +617,7 @@ body{background:var(--bg)}
 .gal-page,.rs,.d-wrap{padding-left:clamp(16px,4vw,64px);padding-right:clamp(16px,4vw,64px)}
 main.wrap{max-width:1240px}
 /* resume v2 */
-.rs{max-width:1240px;padding-top:96px}
+.rs{max-width:1240px;padding-top:72px}
 .rs-prof{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,5vw,72px);align-items:start;border-bottom:0;padding-bottom:0}
 .rs-card{display:grid;gap:10px;justify-items:start;position:sticky;top:48px}
 .rs-av{width:min(100%,320px);aspect-ratio:1;border-radius:0;border:0;margin-bottom:24px}
@@ -764,7 +764,7 @@ function nav(){
   const P = S.profile;
   if(!editing){
     const h = location.hash.slice(1), onG = h==="gallery", onR = h==="resume", onHome = !onG && !onR && !S.projects.some(p=>p.id===h);
-    const floatSide = (onHome||onR) && scrollY < innerHeight - 120;
+    const floatSide = false;
     const isProj = S.projects.some(p=>p.id===h);
     return `<aside class="side${floatSide ? " over" : ""}">
       <a class="s-nm" href="#top">${esc(P.name)}</a>
@@ -773,7 +773,6 @@ function nav(){
         <a href="#top"${onHome?' aria-current="page"':""}>Home</a>
         <a href="#gallery"${onG||isProj?' aria-current="page"':""}>Gallery</a>
         <span class="s-sub">${[["all","All"],["2D","2D Works"],["3D","3D Works"]].map(([f,l])=>`<a href="#gallery" data-gof="${f}"${onG && ovFilter===f && !tagFilter ?' aria-current="true"':""}>${l}</a>`).join("")}</span>
-        <a href="#resume"${onR?' aria-current="page"':""}>Resume</a>
         ${P.cv ? `<a href="${esc(P.cv)}" target="_blank" rel="noopener">CV ↗</a>` : ""}
       </nav>
       <div class="s-tools"><span class="lang-seg mono" role="group" aria-label="Language"><button data-lang="en">EN</button><button data-lang="zh">中文</button><button data-lang="da">DA</button></span><button class="thm-btn" aria-label="Light mode"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button></div>
@@ -818,7 +817,7 @@ function initSlides(){
 }
 function renderHome(){
   const P = S.profile;
-  if(!editing){ renderSlides(); return; }
+  if(!editing){ $("#app").innerHTML = nav() + resumeHTML(); return; }
   const work = S.projects.map((p,i)=>({p,i})).filter(x=>x.p.group==="work");
   const more = S.projects.map((p,i)=>({p,i})).filter(x=>x.p.group==="more");
   const shown = work.filter(x=>filter==="all"||x.p.type===filter);
@@ -962,7 +961,7 @@ function resumeHTML(){
     fy && `<div class="rs-exp"><b>${esc(fy.meta.Role||"CG Artist")} · ${esc(fy.meta.Team||"")}</b><span class="mono">${esc(fy.meta.Category||"")} · Copenhagen · ${esc(fy.meta.Year||"")}</span><p>${esc(fy.title)}: key art poster, character concept for the keeper, and stylized 3D props, modelled and hand-textured.</p></div>`,
     ...P.education.map(e=>`<div class="rs-exp"><b>${esc(e.program)} · ${esc(e.school)}</b><span class="mono">${esc(e.place)} · ${esc(e.years)}</span></div>`)
   ].filter(Boolean).join("");
-  return `<main class="wrap rs home-rs" id="resume">
+  return `<main class="wrap rs home-rs" id="top">
     <section class="rs-prof">
       <div class="rs-card">
         ${P.photo || P.avatar ? `<span class="rs-av${P.photo ? " photo" : ""}"><img src="${esc(P.photo || P.avatar)}" alt="${esc(P.name)}"></span>` : ""}
@@ -1507,7 +1506,8 @@ function render(scrollTop){
   if(id==="overview"){ location.replace("#gallery"); return; }
   if(id==="top-home"){ location.replace("#top"); return; }
   if(!editing && (id==="about"||id==="contact")){ location.replace(id==="contact" ? "#contact-sec" : "#resume"); return; }
-  if((id==="resume"||id==="contact-sec") && !editing){ renderHome(); const t = document.getElementById(id==="resume" ? "resume" : "contact"); if(t) t.scrollIntoView({behavior: scrollTop && !reduceMotion ? "smooth" : "auto"}); syncSide(); updateBar(); return; }
+  if(id==="resume" && !editing){ location.replace("#top"); return; }
+  if(id==="contact-sec" && !editing){ renderHome(); document.getElementById("contact")?.scrollIntoView(); updateBar(); return; }
   if(id==="gallery" && !editing){ renderGallery(); if(scrollTop) scrollTo(0,0); updateBar(); return; }
   else if(i>=0){ renderDetail(i); measureImages(S.projects[i]); if(S.projects[i].deck){ initDeck(S.projects[i]); initQuiz(S.projects[i]); initFilm(); } if(scrollTop) scrollTo(0,0); }
   else { renderHome(); const t = id && document.getElementById(id); if(t && scrollTop) t.scrollIntoView(); }
