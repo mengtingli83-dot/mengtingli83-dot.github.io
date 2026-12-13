@@ -595,9 +595,10 @@ body{background:var(--bg)}
 .s-links a:hover{text-decoration:underline}
 .s-copy{display:flex;flex-wrap:wrap;gap:6px 20px}
 .s-copy a{color:var(--muted);text-decoration:none}.s-copy a:hover{color:var(--fg)}
-@media(min-width:901px){#app{padding-left:var(--sideW)}#app:has(.slides){padding-left:0}}
+@media(min-width:901px){#app{padding-left:var(--sideW)}.slides{margin-left:calc(-1 * var(--sideW))}}
 /* slideshow */
-.slides{position:fixed;inset:0;z-index:0;background:#000;overflow:hidden}
+.slides{position:relative;height:100vh;height:100svh;z-index:0;background:#000;overflow:hidden}
+.home-rs{scroll-margin-top:0}
 .slide{position:absolute;inset:0;margin:0;opacity:0;transition:opacity 1.2s ease}
 .slide.on{opacity:1}
 .slide img{width:100%;height:100%;object-fit:cover;display:block}
@@ -763,8 +764,9 @@ function nav(){
   const P = S.profile;
   if(!editing){
     const h = location.hash.slice(1), onG = h==="gallery", onR = h==="resume", onHome = !onG && !onR && !S.projects.some(p=>p.id===h);
+    const floatSide = (onHome||onR) && scrollY < innerHeight - 120;
     const isProj = S.projects.some(p=>p.id===h);
-    return `<aside class="side${onHome ? " over" : ""}">
+    return `<aside class="side${floatSide ? " over" : ""}">
       <a class="s-nm" href="#top">${esc(P.name)}</a>
       <p class="s-role">${esc(P.roles)}</p>
       <nav class="s-nav" aria-label="Site">
@@ -791,13 +793,13 @@ function nav(){
 }
 function renderSlides(){
   const P = S.profile, sl = P.slides || [];
-  $("#app").innerHTML = `${nav()}<main class="slides" id="top" aria-label="Selected artwork">
+  $("#app").innerHTML = `${nav()}<section class="slides" id="top" aria-label="Selected artwork">
     ${sl.map((x,k)=>`<figure class="slide${k===0?" on":""}" data-k="${k}"><img src="${esc(x.src)}" alt="${esc(x.label||"")}" style="object-position:${esc(x.pos||"50% 50%")}"${k?' loading="lazy"':""}></figure>`).join("")}
     <div class="sl-bar">
       <a class="sl-cap" id="slCap" href="#${esc(sl[0]?.project||"gallery")}">${esc(sl[0]?.label||"")}</a>
       ${sl.length > 1 ? `<span class="sl-ctl"><button id="slPrev" aria-label="Previous image">‹</button><button id="slPlay" aria-label="Pause slideshow"><span></span></button><button id="slNext" aria-label="Next image">›</button></span>` : ""}
     </div>
-  </main>`;
+  </section>${resumeHTML()}`;
   initSlides();
 }
 let SL = {t:0, k:0, playing:true};
@@ -945,7 +947,7 @@ function archiveHTML(){
       return `<a class="arch-card" href="#${esc(p.id)}"><span class="arch-img">${im?`<img src="${esc(im.src)}" alt="" loading="lazy">`:""}</span>
         <span class="arch-t"><b>${esc(p.title)}</b><span class="mono">${esc(p.meta.Date||p.meta.Year||"")} · ${esc(p.type||"")}</span></span></a>`; }).join("")}</div></section>`;
 }
-function renderResume(){
+function resumeHTML(){
   const P = S.profile;
   const soft = String(P.proficiency||"").split(",").map(x=>x.trim()).filter(Boolean);
   const abbr = n => (n.match(/[A-Z0-9]/g)||[n[0]]).slice(0,2).join("").padEnd(2, n[1]||"");
@@ -960,7 +962,7 @@ function renderResume(){
     fy && `<div class="rs-exp"><b>${esc(fy.meta.Role||"CG Artist")} · ${esc(fy.meta.Team||"")}</b><span class="mono">${esc(fy.meta.Category||"")} · Copenhagen · ${esc(fy.meta.Year||"")}</span><p>${esc(fy.title)}: key art poster, character concept for the keeper, and stylized 3D props, modelled and hand-textured.</p></div>`,
     ...P.education.map(e=>`<div class="rs-exp"><b>${esc(e.program)} · ${esc(e.school)}</b><span class="mono">${esc(e.place)} · ${esc(e.years)}</span></div>`)
   ].filter(Boolean).join("");
-  $("#app").innerHTML = `${nav()}<main class="wrap rs" id="top">
+  return `<main class="wrap rs home-rs" id="resume">
     <section class="rs-prof">
       <div class="rs-card">
         ${P.photo || P.avatar ? `<span class="rs-av${P.photo ? " photo" : ""}"><img src="${esc(P.photo || P.avatar)}" alt="${esc(P.name)}"></span>` : ""}
@@ -982,7 +984,7 @@ function renderResume(){
       ${P.email ? `<div class="mail"><span class="mail-addr">${esc(P.email)}</span><button class="btn" id="copyMail">Copy email</button></div>` : ""}
       <p class="rs-links">${(P.links||[]).map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join("")}</p>
     </section>
-    <footer class="mono"><span>© 2026 ${esc(P.name)}</span><a href="#top-home" style="text-decoration:none">Home ↑</a></footer>
+    <footer class="mono"><span>© 2026 ${esc(P.name)}</span><a href="#" data-totop style="text-decoration:none">Back to top ↑</a></footer>
   </main>`;
 }
 function renderGallery(){
@@ -1493,6 +1495,8 @@ function measureImages(p){
     img.complete ? apply() : img.addEventListener("load", apply, {once:true});
   });
 }
+function syncSide(){ const sd = document.querySelector(".side"); if(!sd || !document.querySelector(".slides")) return; sd.classList.toggle("over", scrollY < innerHeight - 120); }
+addEventListener("scroll", syncSide, {passive:true});
 /* ---------- routing ---------- */
 function render(scrollTop){
   $("#prev").hidden = true; prevIdx = -1;
@@ -1502,8 +1506,8 @@ function render(scrollTop){
   if(th) document.body.dataset.pt = th; else delete document.body.dataset.pt;
   if(id==="overview"){ location.replace("#gallery"); return; }
   if(id==="top-home"){ location.replace("#top"); return; }
-  if(!editing && (id==="about"||id==="contact")){ location.replace("#resume"); return; }
-  if(id==="resume" && !editing){ renderResume(); if(scrollTop) scrollTo(0,0); updateBar(); return; }
+  if(!editing && (id==="about"||id==="contact")){ location.replace(id==="contact" ? "#contact-sec" : "#resume"); return; }
+  if((id==="resume"||id==="contact-sec") && !editing){ renderHome(); const t = document.getElementById(id==="resume" ? "resume" : "contact"); if(t) t.scrollIntoView({behavior: scrollTop && !reduceMotion ? "smooth" : "auto"}); syncSide(); updateBar(); return; }
   if(id==="gallery" && !editing){ renderGallery(); if(scrollTop) scrollTo(0,0); updateBar(); return; }
   else if(i>=0){ renderDetail(i); measureImages(S.projects[i]); if(S.projects[i].deck){ initDeck(S.projects[i]); initQuiz(S.projects[i]); initFilm(); } if(scrollTop) scrollTo(0,0); }
   else { renderHome(); const t = id && document.getElementById(id); if(t && scrollTop) t.scrollIntoView(); }
@@ -1511,7 +1515,7 @@ function render(scrollTop){
 }
 let lastWasDetail = false;
 addEventListener("hashchange",()=>{
-  const id = location.hash.slice(1), isDetail = id==="gallery" || id==="resume" || S.projects.some(x=>x.id===id);
+  const id = location.hash.slice(1), isDetail = id==="gallery" || S.projects.some(x=>x.id===id);
   render(true); if(!isDetail && lastWasDetail && !document.getElementById(id)) scrollTo(0,0);
   lastWasDetail = isDetail;
 });
@@ -1883,7 +1887,7 @@ new MutationObserver(() => { langSync(); themeSync(); }).observe(document.getEle
 themeSync(); setLang(LANG);
 
 /* ---------- boot ---------- */
-lastWasDetail = location.hash==="#gallery" || location.hash==="#resume" || S.projects.some(x=>x.id===location.hash.slice(1));
+lastWasDetail = location.hash==="#gallery" || S.projects.some(x=>x.id===location.hash.slice(1));
 render(true);
 (async ()=>{
   if(!window.claude?.use) await new Promise(r=>addEventListener("load", r, {once:true}));
